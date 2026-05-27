@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Log Completion</h2>
+
+<article>
+  <form method="post" action="{{ url_for('completions.log') }}">
+    {{ form.hidden_tag() }}
+    <div class="grid">
+      <div>
+        {{ form.chore_id.label }}
+        {{ form.chore_id(class="") }}
+      </div>
+      <div>
+        {{ form.completed_at.label }}
+        {{ form.completed_at(class="") }}
+      </div>
+    </div>
+    <label>{{ form.notes.label }}{{ form.notes(rows=3) }}</label>
+    {{ form.submit(class="contrast") }}
+  </form>
+</article>
+
+<hr>
+<h3>Recent Completions</h3>
+<table>
+  <thead>
+    <tr>
+      <th>Date</th>
+      <th>Chore</th>
+      <th>Notes</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for c in recent %}
+    <tr>
+      <td>{{ c.completed_at.strftime('%Y-%m-%d %H:%M') }}</td>
+      <td>{{ c.chore.name }}</td>
+      <td class="muted">{{ c.notes or '' }}</td>
+      <td>
+        <form method="post" action="{{ url_for('completions.delete', completion_id=c.id) }}"
+              onsubmit="return confirm('Remove this completion?')">
+          {{ form.hidden_tag() }}
+          <button class="secondary" type="submit" style="padding:0.25rem 0.5rem;">✕</button>
+        </form>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="4" class="muted">No completions yet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

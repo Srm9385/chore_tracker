@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Edit Room</h2>
+<article>
+  <form method="post">
+    {{ form.hidden_tag() }}
+    {{ form.name.label }}{{ form.name() }}
+    {{ form.submit(class="contrast") }}
+    <a href="{{ url_for('admin.rooms') }}" class="secondary" style="margin-left:1rem;">Cancel</a>
+  </form>
+</article>
+{% endblock %}

@@ -1,63 +1,66 @@
+# Chore Tracker
 
-# Local Finance Tracker
+Personal chore and task management application built with Python and Flask. Track recurring and one-time chores, log completions, and visualize trends over time. Includes an AI brain dump feature that parses plain-English chore descriptions into structured entries.
 
-A personal finance tracking application built with Python and Flask. It is designed to run entirely on a local machine, using manual CSV imports to track transactions without relying on external APIs or cloud services. The application is enhanced with a local AI-powered categorization assistant and a robust set of administrative tools.
+## Features
 
-## Features ✨
+- Define chores with recurrence schedules (weekly, monthly, etc.) or as one-time tasks
+- Assign chores to Areas (yard, garage, car) and/or Rooms (kitchen, bathroom, bedroom)
+- Log completions with optional notes
+- Dashboard: overdue count, completions over time, completions by type/area/room (Chart.js)
+- AI Brain Dump: type chores in plain English → LLM parses → review and approve suggestions
+- Admin panel: full CRUD for Areas, Rooms, Chore Types, and Chores
+- All JS/CSS bundled locally — works fully offline
 
-  * **CSV Import:** Manually import transactions from your bank's CSV exports.
-  * **Interactive Transaction Table:** View, sort, and resize columns on the fly with a powerful, client-side rendered table.
-  * **AI-Powered Categorization:** Get intelligent category suggestions for your transactions using a local language model.
-  * **Rule-Based Categorization:** Create custom rules to automatically categorize transactions based on keywords in the description.
-  * **Manual Override:** Easily override AI and rule-based suggestions to ensure your data is always accurate.
-  * **Admin Dashboard:** A central place to manage:
-      * Institutions and accounts
-      * Transaction categories
-      * Categorization rules
-  * **Backup and Restore:** Create a complete backup of your database and configuration, and restore it on a new or existing installation.
-  * **Self-Contained:** All necessary JavaScript libraries and CSS are stored locally, so the application can run entirely offline.
+## Tech Stack
 
-## Tech Stack 🛠️
+| Layer | Tech |
+|-------|------|
+| Backend | Python 3.10+, Flask 3.0, SQLAlchemy 2.0 |
+| Database | PostgreSQL 12+ |
+| Migrations | Flask-Migrate (Alembic) |
+| Forms/CSRF | Flask-WTF |
+| Auth | Flask-Login |
+| AI | OpenAI-compatible API (local Ollama or cloud) |
+| Frontend | Pico CSS, Chart.js, Tabulator.js, Luxon.js |
 
-  * **Backend:** Python, Flask, SQLAlchemy
-  * **Database:** PostgreSQL
-  * **Frontend:** Jinja2, Pico.css, Tabulator.js, Luxon.js
-  * **Migrations:** Flask-Migrate (Alembic)
-  * **Forms:** WTForms
+## Setup and Installation
 
-## Setup and Installation 🚀
-
-### 1\. Prerequisites
-
-Before you begin, make sure you have the following installed:
-
-| Item         | Minimum Version |
-|--------------|-----------------|
-| Python       | 3.10 or newer   |
-| PostgreSQL   | 12 or newer     |
-| git          | –               |
-
-### 2\. PostgreSQL Setup
-
-You need to create a database and a user for the application.
+### 1. Install PostgreSQL (Arch / CachyOS)
 
 ```bash
-# Create a user (you will be prompted for a password)
-sudo -u postgres createuser -P fin_user
+# Install
+sudo pacman -S postgresql
 
-# Create the database and assign ownership
-sudo -u postgres createdb -O fin_user finance_db
+# Initialize data directory (first time only)
+sudo -u postgres initdb -D /var/lib/postgres/data
+
+# Enable and start service
+sudo systemctl enable --now postgresql
+
+# Verify running
+sudo systemctl status postgresql
 ```
 
-Next, ensure PostgreSQL is configured for password authentication by editing `pg_hba.conf` and changing `peer` to `scram-sha-256` for `local` connections.
-
-### 3\. Application Setup
-
-Clone the repository, create a virtual environment, and install the dependencies.
+### 2. Create Database and User
 
 ```bash
-git clone https://github.com/Srm9385/finance-tracker.git
-cd finance-tracker
+sudo -u postgres psql
+```
+
+Inside the `psql` shell:
+
+```sql
+CREATE USER chore_user WITH PASSWORD 'your_password_here';
+CREATE DATABASE chore_db OWNER chore_user;
+\l    -- verify database appears
+\q
+```
+
+### 3. Application Setup
+
+```bash
+cd /path/to/chore-tracker
 
 python -m venv .venv
 source .venv/bin/activate
@@ -65,98 +68,145 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 4\. Environment Configuration (`.env`)
-
-Create a `.env` file in the root of the project by copying the example file:
+### 4. Environment Configuration
 
 ```bash
 cp .env.example .env
 ```
 
-Now, edit the `.env` file with your specific configuration:
+Edit `.env`:
 
 ```dotenv
-# Flask Settings
-FLASK_APP=wsgi.py
-FLASK_ENV=development
-SECRET_KEY='generate-a-long-random-string-here'
+DATABASE_URL=postgresql://chore_user:your_password_here@localhost:5432/chore_db
+SECRET_KEY=some-long-random-string
 
-# Database Connection
-DATABASE_URL='postgresql://fin_user:your-password-here@localhost:5432/finance_db'
-
-# AI Categorization (Optional)
-OPENAI_API_BASE='http://localhost:11434/v1' # Your local LLM API endpoint
-OPENAI_API_KEY='ollama'
-OPENAI_MODEL_NAME='llama3'
-
-# Default Categories and Rules (Optional, for seeding)
-DEFAULT_CATEGORIES_JSON='[{"group": "Housing & Utilities", "name": "Rent/Mortgage"}, ...]'
-DEFAULT_RULES_JSON='{"Entertainment": ["AMAZON", "AMZN"], ...}'
+# Optional — AI brain dump feature
+OPENAI_API_BASE=http://localhost:11434/v1
+OPENAI_API_KEY=ollama
+OPENAI_MODEL_NAME=llama3.1:8b
 ```
 
-### 5\. Database Initialization
-
-This step creates the necessary tables in your database.
+### 5. Database Initialization
 
 ```bash
-# Initialize the database
 flask db init
-flask db migrate -m "Initial database schema"
+flask db migrate -m "Initial schema"
 flask db upgrade
-
-
-# Seed the database with an admin user and default data
 flask seed
-flask seed-categories
-flask seed-rules
 ```
 
-### 6\. Run the Application
-
-You're all set\! Start the Flask development server:
+### 6. Run
 
 ```bash
 flask run
 ```
 
-Open your browser to `http://127.0.0.1:5000` and log in with the credentials **admin / admin**.
+Open `http://127.0.0.1:5000` — login: **admin / admin**
 
-## Backup and Restore 💾
+---
 
-The application includes a powerful backup and restore feature to keep your data safe.
+## AI Brain Dump (Optional)
 
-### Creating a Backup
+Requires a running Ollama instance (local or remote).
 
-1.  Navigate to the **Admin** page.
-2.  Click on **Go to Backup/Restore**.
-3.  Click the **Create and Download Backup** button.
-
-This will generate a `.tar.gz` archive containing a complete SQL dump of your database and a copy of your `.env` file.
-
-### Restoring from a Backup
-
-1.  **On a fresh installation, make sure you have completed all the setup steps up to and including database initialization (`flask db upgrade`).**
-2.  Navigate to the **Admin -\> Backup/Restore** page.
-3.  Under "Restore from Backup," choose your `.tar.gz` backup file and click "Restore from Backup."
-4.  **Important:** After the restore is complete, manually replace the `.env` file in your project with the one from your backup archive and restart the application.
-
-## Troubleshooting 🔩
-
-If you encounter persistent database issues and want a completely clean slate:
+### Install and Start Ollama (Arch / CachyOS)
 
 ```bash
-# Stop the Flask server (Ctrl+C)
+# Install
+sudo pacman -S ollama
 
-# Drop and recreate the database in psql
+# Start service
+sudo systemctl enable --now ollama
+
+# Pull a model
+ollama pull llama3.1:8b
+
+# Verify model available
+ollama list
+```
+
+Then set in `.env`:
+
+```dotenv
+OPENAI_API_BASE=http://localhost:11434/v1
+OPENAI_API_KEY=ollama
+OPENAI_MODEL_NAME=llama3.1:8b
+```
+
+If Ollama runs on another machine, replace `localhost` with that machine's IP.
+
+---
+
+## Troubleshooting
+
+### PostgreSQL
+
+**Connection refused / pg not running:**
+```bash
+sudo systemctl status postgresql
+sudo systemctl start postgresql
+```
+
+**`peer authentication failed`:**
+
+Edit `/var/lib/postgres/data/pg_hba.conf` — change the `local` line:
+```
+# Before
+local   all   all   peer
+# After
+local   all   all   scram-sha-256
+```
+Then restart: `sudo systemctl restart postgresql`
+
+**`initdb: directory exists but is not empty`:**
+Data directory already initialized — skip `initdb`, just start the service.
+
+**Drop and recreate DB (clean slate):**
+```bash
 sudo -u postgres psql
 ```
-
-Inside the `psql` shell:
-
 ```sql
-DROP DATABASE finance_db;
-CREATE DATABASE finance_db OWNER fin_user;
+DROP DATABASE chore_db;
+CREATE DATABASE chore_db OWNER chore_user;
 \q
 ```
+Then re-run: `flask db upgrade && flask seed`
 
-Then, repeat the **Database Initialization** steps from Section 5.
+---
+
+### Ollama / AI Brain Dump
+
+**"AI connection failed" error in brain dump:**
+
+1. Check Ollama service is running:
+   ```bash
+   sudo systemctl status ollama
+   sudo systemctl start ollama
+   ```
+
+2. Verify endpoint responds:
+   ```bash
+   curl http://localhost:11434/api/tags
+   # or if remote:
+   curl http://<ip>:11434/api/tags
+   ```
+
+3. Verify model is pulled:
+   ```bash
+   ollama list
+   # if missing:
+   ollama pull llama3.1:8b
+   ```
+
+4. Check `.env` vars match exactly:
+   ```dotenv
+   OPENAI_API_BASE=http://<host>:11434/v1   # note: /v1 suffix required
+   OPENAI_API_KEY=ollama
+   OPENAI_MODEL_NAME=llama3.1:8b            # must match ollama list output
+   ```
+
+5. Restart Flask after changing `.env`.
+
+**Brain dump returns no chores:**
+Rephrase the input — be explicit about frequency. Example:
+> `mow lawn every week, clean bathroom monthly, change furnace filter every 3 months`

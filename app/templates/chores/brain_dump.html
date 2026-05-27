@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>AI Brain Dump</h2>
+<p class="muted">Type your chores in plain English. The AI will parse them into structured entries for you to review.</p>
+
+<article>
+  <form method="post">
+    {{ form.hidden_tag() }}
+    {{ form.brain_dump_text.label }}
+    {{ form.brain_dump_text() }}
+    <small class="muted">Separate chores with commas or new lines. Include frequency if known (weekly, monthly, yearly, etc.).</small>
+    <br><br>
+    {{ form.submit() }}
+  </form>
+</article>
+{% endblock %}

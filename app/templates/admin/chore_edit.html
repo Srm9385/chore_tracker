@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Edit Chore: {{ chore.name }}</h2>
+<article>
+  <form method="post">
+    {{ form.hidden_tag() }}
+    {{ form.name.label }}{{ form.name() }}
+    <div class="grid">
+      <div>{{ form.type_id.label }}{{ form.type_id() }}</div>
+      <div>{{ form.area_id.label }}{{ form.area_id() }}</div>
+      <div>{{ form.room_id.label }}{{ form.room_id() }}</div>
+    </div>
+    {{ form.recurrence_days.label }}{{ form.recurrence_days(placeholder="blank = one-time") }}
+    {{ form.submit(class="contrast") }}
+    <a href="{{ url_for('admin.chores') }}" class="secondary" style="margin-left:1rem;">Cancel</a>
+  </form>
+</article>
+{% endblock %}

@@ -1,24 +1,28 @@
-from flask import Blueprint, render_template, redirect, url_for, request, flash
+from flask import Blueprint, render_template, redirect, url_for, flash
 from flask_login import login_user, logout_user, login_required
-from ..extensions import db, login_manager
+from ..extensions import login_manager
 from ..models import User
-from werkzeug.security import check_password_hash
+from ..forms import LoginForm
 
 bp = Blueprint("auth", __name__)
+
 
 @login_manager.user_loader
 def load_user(user_id):
     return User.query.get(int(user_id))
 
-@bp.route("/login", methods=["GET","POST"])
+
+@bp.route("/login", methods=["GET", "POST"])
 def login():
-    if request.method == "POST":
-        u = User.query.filter_by(username=request.form.get('username')).first()
-        if u and check_password_hash(u.password_hash, request.form.get('password')):
+    form = LoginForm()
+    if form.validate_on_submit():
+        u = User.query.filter_by(username=form.username.data).first()
+        if u and u.check_password(form.password.data):
             login_user(u)
             return redirect(url_for("dashboard.index"))
-        flash("Invalid credentials", "error")
-    return render_template("base.html")
+        flash("Invalid credentials.", "error")
+    return render_template("auth/login.html", form=form)
+
 
 @bp.route("/logout")
 @login_required

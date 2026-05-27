@@ -1,109 +1,101 @@
+from __future__ import annotations
 from datetime import datetime
-from sqlalchemy.dialects.postgresql import JSONB
+from werkzeug.security import generate_password_hash, check_password_hash
+from flask_login import UserMixin
 from .extensions import db
 
-class User(db.Model):
+
+class User(UserMixin, db.Model):
     __tablename__ = "users"
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.Text, unique=True, nullable=False)
     password_hash = db.Column(db.Text, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
-class Institution(db.Model):
-    __tablename__ = "institutions"
+    def set_password(self, password: str) -> None:
+        self.password_hash = generate_password_hash(password)
+
+    def check_password(self, password: str) -> bool:
+        return check_password_hash(self.password_hash, password)
+
+
+class Area(db.Model):
+    """Outdoor/structural areas: yard, garage, car."""
+    __tablename__ = "areas"
     id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.Text, nullable=False)
-    is_active = db.Column(db.Boolean, default=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    accounts = db.relationship("Account", backref="institution", lazy=True)
+    name = db.Column(db.Text, unique=True, nullable=False)
+    is_active = db.Column(db.Boolean, default=True, nullable=False)
+    chores = db.relationship("Chore", back_populates="area", lazy="dynamic")
 
-class Account(db.Model):
-    __tablename__ = "accounts"
+    def __repr__(self) -> str:
+        return f"<Area {self.name}>"
+
+
+class Room(db.Model):
+    """Indoor rooms: kitchen, bathroom, bedroom."""
+    __tablename__ = "rooms"
     id = db.Column(db.Integer, primary_key=True)
-    institution_id = db.Column(db.Integer, db.ForeignKey("institutions.id"))
-    name = db.Column(db.Text, nullable=False)
-    type = db.Column(db.Text, nullable=False)
-    currency = db.Column(db.Text, default="USD")
-    is_active = db.Column(db.Boolean, default=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    name = db.Column(db.Text, unique=True, nullable=False)
+    is_active = db.Column(db.Boolean, default=True, nullable=False)
+    chores = db.relationship("Chore", back_populates="room", lazy="dynamic")
 
-class Mapper(db.Model):
-    __tablename__ = "mappers"
-    id = db.Column(db.Integer, primary_key=True)
-    institution_id = db.Column(db.Integer, db.ForeignKey("institutions.id"))
-    account_id = db.Column(db.Integer, db.ForeignKey("accounts.id"), nullable=True)
-    version = db.Column(db.Integer, nullable=False)
-    schema_json = db.Column(JSONB, nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    def __repr__(self) -> str:
+        return f"<Room {self.name}>"
 
-class Import(db.Model):
-    __tablename__ = "imports"
-    id = db.Column(db.Integer, primary_key=True)
-    institution_id = db.Column(db.Integer, db.ForeignKey("institutions.id"))
-    account_id = db.Column(db.Integer, db.ForeignKey("accounts.id"))
-    mapper_id = db.Column(db.Integer, db.ForeignKey("mappers.id"))
-    original_filename = db.Column(db.Text, nullable=False)
-    original_sha256 = db.Column(db.Text, nullable=False)
-    archived_path = db.Column(db.Text)
-    row_count = db.Column(db.Integer)
-    added_count = db.Column(db.Integer)
-    duplicate_count = db.Column(db.Integer)
-    error_count = db.Column(db.Integer)
-    status = db.Column(db.Text, nullable=False)
-    log_json = db.Column(JSONB)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    institution = db.relationship("Institution", lazy="joined")
-    account = db.relationship("Account", lazy="joined")
-    mapper = db.relationship("Mapper", lazy="joined")
 
-class Transaction(db.Model):
-    __tablename__ = "transactions"
-    id = db.Column(db.BigInteger, primary_key=True)
-    account_id = db.Column(db.Integer, db.ForeignKey("accounts.id"), index=True)
-    import_id = db.Column(db.Integer, db.ForeignKey("imports.id"), index=True)
-    txn_date = db.Column(db.Date, nullable=False, index=True)
-    description_raw = db.Column(db.Text, nullable=False)
-    merchant_normalized = db.Column(db.Text)
-    amount_cents = db.Column(db.BigInteger, nullable=False)
-    running_balance_cents = db.Column(db.BigInteger)
-    is_transfer = db.Column(db.Boolean, default=False)
-    transfer_group = db.Column(db.Text)
-    explain_json = db.Column(JSONB)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    is_deleted = db.Column(db.Boolean, default=False, nullable=False)
-    is_refund = db.Column(db.Boolean, default=False)
-    is_joint = db.Column(db.Boolean, default=False, nullable=False)
-    deleted_at = db.Column(db.DateTime)
-    category_id = db.Column(db.Integer, db.ForeignKey("categories.id"), index=True, nullable=True)
-    category = db.relationship("Category", lazy="joined")
-    account = db.relationship("Account", backref="transactions")
-
-class Category(db.Model):
-    __tablename__ = "categories"
+class ChoreType(db.Model):
+    """Two-level category: group → name (e.g. Yard → Mow)."""
+    __tablename__ = "chore_types"
     id = db.Column(db.Integer, primary_key=True)
     group = db.Column(db.Text, nullable=False)
-    name = db.Column(db.Text, nullable=False, unique=True)
+    name = db.Column(db.Text, nullable=False)
+    chores = db.relationship("Chore", back_populates="chore_type", lazy="dynamic")
+
+    __table_args__ = (db.UniqueConstraint("group", "name", name="uq_choretype_group_name"),)
+
+    def __repr__(self) -> str:
+        return f"<ChoreType {self.group}/{self.name}>"
+
+
+class Chore(db.Model):
+    """A recurring or one-time chore definition."""
+    __tablename__ = "chores"
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.Text, nullable=False)
+    type_id = db.Column(db.Integer, db.ForeignKey("chore_types.id"), nullable=True)
+    area_id = db.Column(db.Integer, db.ForeignKey("areas.id"), nullable=True)
+    room_id = db.Column(db.Integer, db.ForeignKey("rooms.id"), nullable=True)
+    recurrence_days = db.Column(db.Integer, nullable=True)  # null = one-time
+    is_active = db.Column(db.Boolean, default=True, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
-class Rule(db.Model):
-    __tablename__ = "rules"
-    id = db.Column(db.Integer, primary_key=True)
-    # The keyword to search for in the transaction description (e.g., "AMAZON")
-    keyword = db.Column(db.Text, nullable=False, unique=True, index=True)
-    # The category to assign if the keyword is found
-    category_id = db.Column(db.Integer, db.ForeignKey("categories.id"), nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    # Establish a relationship to the Category model
-    category = db.relationship("Category", lazy="joined")
+    chore_type = db.relationship("ChoreType", back_populates="chores")
+    area = db.relationship("Area", back_populates="chores")
+    room = db.relationship("Room", back_populates="chores")
+    completions = db.relationship(
+        "Completion", back_populates="chore", lazy="dynamic",
+        primaryjoin="and_(Completion.chore_id==Chore.id, Completion.is_deleted==False)"
+    )
 
-class TransferKeyword(db.Model):
-    __tablename__ = "transfer_keywords"
-    id = db.Column(db.Integer, primary_key=True)
-    keyword = db.Column(db.Text, nullable=False, unique=True, index=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    @property
+    def last_completion(self):
+        return self.completions.order_by(Completion.completed_at.desc()).first()
 
-class RefundKeyword(db.Model):
-    __tablename__ = "refund_keywords"
+    def __repr__(self) -> str:
+        return f"<Chore {self.name}>"
+
+
+class Completion(db.Model):
+    """A single logged completion of a chore."""
+    __tablename__ = "completions"
     id = db.Column(db.Integer, primary_key=True)
-    keyword = db.Column(db.Text, nullable=False, unique=True, index=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    chore_id = db.Column(db.Integer, db.ForeignKey("chores.id"), nullable=False, index=True)
+    completed_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, index=True)
+    notes = db.Column(db.Text, nullable=True)
+    is_deleted = db.Column(db.Boolean, default=False, nullable=False)
+    deleted_at = db.Column(db.DateTime, nullable=True)
+
+    chore = db.relationship("Chore", back_populates="completions")
+
+    def __repr__(self) -> str:
+        return f"<Completion chore={self.chore_id} at={self.completed_at}>"

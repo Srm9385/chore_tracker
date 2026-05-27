@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Rooms</h2>
+<article>
+  <form method="post">
+    {{ form.hidden_tag() }}
+    <div class="grid">
+      <div>{{ form.name.label }}{{ form.name() }}</div>
+      <div style="align-self:flex-end;">{{ form.submit(class="contrast") }}</div>
+    </div>
+  </form>
+</article>
+<table>
+  <thead><tr><th>Name</th><th>Status</th><th>Actions</th></tr></thead>
+  <tbody>
+    {% for r in rooms %}
+    <tr>
+      <td>{{ r.name }}</td>
+      <td>{{ 'Active' if r.is_active else 'Inactive' }}</td>
+      <td>
+        <a href="{{ url_for('admin.room_edit', room_id=r.id) }}" role="button" class="secondary outline">Edit</a>
+        <form method="post" action="{{ url_for('admin.room_toggle_active', room_id=r.id) }}" style="display:inline-block;margin-left:0.5rem;">
+          {{ csrf_form.hidden_tag() }}<button class="secondary outline">{{ 'Deactivate' if r.is_active else 'Activate' }}</button>
+        </form>
+        <form method="post" action="{{ url_for('admin.room_delete', room_id=r.id) }}" style="display:inline-block;margin-left:0.5rem;">
+          {{ csrf_form.hidden_tag() }}<button class="secondary outline" onclick="return confirm('Delete room {{ r.name }}?')">Delete</button>
+        </form>
+      </td>
+    </tr>
+    {% else %}<tr><td colspan="3" class="muted">No rooms.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

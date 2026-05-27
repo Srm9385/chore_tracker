@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Edit Chore Type</h2>
+<article>
+  <form method="post">
+    {{ form.hidden_tag() }}
+    {{ form.group.label }}{{ form.group() }}
+    {{ form.name.label }}{{ form.name() }}
+    {{ form.submit(class="contrast") }}
+    <a href="{{ url_for('admin.chore_types') }}" class="secondary" style="margin-left:1rem;">Cancel</a>
+  </form>
+</article>
+{% endblock %}

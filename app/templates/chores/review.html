@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Review AI Suggestions</h2>
+<p class="muted">Edit any field, then check Approve. Unchecked rows are skipped.</p>
+
+<form method="post" action="{{ url_for('chore_ai.apply') }}" id="review-form">
+  {{ form.hidden_tag() }}
+  {{ form.decisions_json(id="decisions_json") }}
+
+  <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>Approve</th>
+          <th>Name</th>
+          <th>Recurrence (days)</th>
+          <th>Type</th>
+          <th>Area</th>
+          <th>Room</th>
+          <th class="muted">AI Reason</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in suggestions %}
+        <tr>
+          <td><input type="checkbox" class="approve-cb" data-idx="{{ loop.index0 }}" checked></td>
+          <td><input type="text" class="row-name" data-idx="{{ loop.index0 }}" value="{{ s.name }}" style="min-width:150px;"></td>
+          <td><input type="number" class="row-recurrence" data-idx="{{ loop.index0 }}"
+                     value="{{ s.recurrence_days if s.recurrence_days else '' }}"
+                     placeholder="blank = one-time" min="1" style="width:130px;"></td>
+          <td>
+            <select class="row-type" data-idx="{{ loop.index0 }}">
+              <option value="">— None —</option>
+              {% for ct in chore_types %}
+              <option value="{{ ct.id }}" {{ 'selected' if ct.id == s.resolved_type_id else '' }}>
+                {{ ct.group }} / {{ ct.name }}
+              </option>
+              {% endfor %}
+            </select>
+          </td>
+          <td>
+            <select class="row-area" data-idx="{{ loop.index0 }}">
+              <option value="">— None —</option>
+              {% for a in areas %}
+              <option value="{{ a.id }}" {{ 'selected' if a.id == s.resolved_area_id else '' }}>{{ a.name }}</option>
+              {% endfor %}
+            </select>
+          </td>
+          <td>
+            <select class="row-room" data-idx="{{ loop.index0 }}">
+              <option value="">— None —</option>
+              {% for r in rooms %}
+              <option value="{{ r.id }}" {{ 'selected' if r.id == s.resolved_room_id else '' }}>{{ r.name }}</option>
+              {% endfor %}
+            </select>
+          </td>
+          <td class="muted" style="max-width:200px;font-size:0.85em;">{{ s.reason }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="muted">No suggestions.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <br>
+  <button type="submit">Add Approved Chores</button>
+  <a href="{{ url_for('chore_ai.brain_dump') }}" class="secondary" style="margin-left:1rem;">Start Over</a>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('review-form').addEventListener('submit', function () {
+  const decisions = [];
+  document.querySelectorAll('.approve-cb').forEach(function (cb) {
+    const i = cb.dataset.idx;
+    decisions.push({
+      approved: cb.checked,
+      name: document.querySelector(`.row-name[data-idx="${i}"]`).value,
+      recurrence_days: document.querySelector(`.row-recurrence[data-idx="${i}"]`).value || null,
+      type_id: document.querySelector(`.row-type[data-idx="${i}"]`).value || null,
+      area_id: document.querySelector(`.row-area[data-idx="${i}"]`).value || null,
+      room_id: document.querySelector(`.row-room[data-idx="${i}"]`).value || null,
+    });
+  });
+  document.getElementById('decisions_json').value = JSON.stringify(decisions);
+});
+</script>
+{% endblock %}

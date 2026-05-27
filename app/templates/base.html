@@ -2,19 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"/>
-  <title>Finance Tracker</title>
+  <title>Chore Tracker</title>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-    <link rel="icon" href="{{ url_for('static', filename='img/favicon.ico') }}" type="image/x-icon">
-    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/pico/pico.min.css') }}">
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.ico') }}" type="image/x-icon">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/pico/pico.min.css') }}">
   <style>
     .muted { color: #6c757d; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
-
-    /* Custom Dropdown on Hover */
-    li.dropdown {
-      position: relative;
-    }
-
+    li.dropdown { position: relative; }
     ul.dropdown-menu {
       display: none;
       position: absolute;
@@ -26,52 +21,34 @@
       border-radius: var(--pico-border-radius);
       box-shadow: var(--pico-box-shadow);
       padding: 0.5rem 0;
-      min-width: 12rem; /* Adjust width as needed */
+      min-width: 12rem;
       list-style: none;
     }
-
-    li.dropdown:hover > ul.dropdown-menu {
-      display: block;
-    }
-
-    ul.dropdown-menu li {
-      display: block; /* Override nav li's default */
-      margin: 0;
-      padding: 0;
-    }
-
-    ul.dropdown-menu li a {
-      display: block;
-      padding: 0.5rem 1rem;
-      width: 100%;
-      text-decoration: none;
-    }
+    li.dropdown:hover > ul.dropdown-menu { display: block; }
+    ul.dropdown-menu li { display: block; margin: 0; padding: 0; }
+    ul.dropdown-menu li a { display: block; padding: 0.5rem 1rem; width: 100%; text-decoration: none; }
   </style>
+  {% block styles %}{% endblock %}
 </head>
 <body>
   <nav class="container-fluid">
     <ul>
-      <li><strong>Finance Tracker</strong></li>
+      <li><strong>Chore Tracker</strong></li>
     </ul>
     <ul>
       <li><a href="{{ url_for('dashboard.index') }}">Dashboard</a></li>
-      <li><a href="{{ url_for('imports.upload') }}">Import</a></li>
-      <li><a href="{{ url_for('imports.history') }}">Import History</a></li>
-      {% if g.ai_configured %}
-      <li><a href="{{ url_for('ai.categorize') }}">AI Categorizer</a></li>
-      {% endif %}
-
+      <li><a href="{{ url_for('completions.index') }}">Log Completion</a></li>
+      <li><a href="{{ url_for('chore_ai.brain_dump') }}">AI Brain Dump</a></li>
       <li class="dropdown">
         <a href="{{ url_for('admin.index') }}" role="button">Admin</a>
         <ul class="dropdown-menu">
-            <li><a href="{{ url_for('admin.index') }}">Admin Home</a></li>
-            <li><a href="{{ url_for('admin.categories') }}">Manage Categories</a></li>
-            <li><a href="{{ url_for('admin.rules') }}">Manage Category Classification Rules</a></li>
-            <li><a href="{{ url_for('admin.transfer_keywords') }}">Manage Transfer Classification Rules</a></li>
-            <li><a href="{{ url_for('transactions.export_transactions') }}">Export Transactions</a></li>
-            <li><a href="{{ url_for('backup.index') }}">Backup & Restore</a></li>
+          <li><a href="{{ url_for('admin.chores') }}">Manage Chores</a></li>
+          <li><a href="{{ url_for('admin.chore_types') }}">Manage Chore Types</a></li>
+          <li><a href="{{ url_for('admin.areas') }}">Manage Areas</a></li>
+          <li><a href="{{ url_for('admin.rooms') }}">Manage Rooms</a></li>
         </ul>
       </li>
+      <li><a href="{{ url_for('auth.logout') }}">Logout</a></li>
     </ul>
   </nav>
 
@@ -85,7 +62,6 @@
         </div>
       {% endif %}
     {% endwith %}
-
     {% block content %}{% endblock %}
   </main>
 

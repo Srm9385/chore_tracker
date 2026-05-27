@@ -29,9 +29,4 @@ def init_app(app):
     login_manager.init_app(app)
     csrf.init_app(app)   # <-- enables CSRF on all POST/PUT/PATCH/DELETE routes
 
-    # Defer user loader import to avoid circular imports
-    from .models import User
-
-    @login_manager.user_loader
-    def load_user(user_id: str):
-        return User.query.get(int(user_id))
+    pass

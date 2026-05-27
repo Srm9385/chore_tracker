@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Chores</h2>
+<article>
+  <form method="post">
+    {{ form.hidden_tag() }}
+    <div class="grid">
+      <div>{{ form.name.label }}{{ form.name() }}</div>
+      <div>{{ form.recurrence_days.label }}{{ form.recurrence_days(placeholder="blank = one-time") }}</div>
+    </div>
+    <div class="grid">
+      <div>{{ form.type_id.label }}{{ form.type_id() }}</div>
+      <div>{{ form.area_id.label }}{{ form.area_id() }}</div>
+      <div>{{ form.room_id.label }}{{ form.room_id() }}</div>
+    </div>
+    {{ form.submit(class="contrast") }}
+  </form>
+</article>
+
+<table>
+  <thead>
+    <tr><th>Name</th><th>Type</th><th>Area</th><th>Room</th><th>Recurrence</th><th>Status</th><th>Actions</th></tr>
+  </thead>
+  <tbody>
+    {% for c in chores %}
+    <tr>
+      <td>{{ c.name }}</td>
+      <td class="muted">{{ (c.chore_type.group + ' / ' + c.chore_type.name) if c.chore_type else '—' }}</td>
+      <td class="muted">{{ c.area.name if c.area else '—' }}</td>
+      <td class="muted">{{ c.room.name if c.room else '—' }}</td>
+      <td class="muted">{{ ('Every ' + c.recurrence_days|string + 'd') if c.recurrence_days else 'One-time' }}</td>
+      <td>{{ 'Active' if c.is_active else 'Inactive' }}</td>
+      <td>
+        <a href="{{ url_for('admin.chore_edit', chore_id=c.id) }}" role="button" class="secondary outline">Edit</a>
+        <form method="post" action="{{ url_for('admin.chore_toggle_active', chore_id=c.id) }}" style="display:inline-block;margin-left:0.5rem;">
+          {{ csrf_form.hidden_tag() }}<button class="secondary outline">{{ 'Deactivate' if c.is_active else 'Activate' }}</button>
+        </form>
+        <form method="post" action="{{ url_for('admin.chore_delete', chore_id=c.id) }}" style="display:inline-block;margin-left:0.5rem;">
+          {{ csrf_form.hidden_tag() }}<button class="secondary outline" onclick="return confirm('Delete {{ c.name }} and all its completions?')">Delete</button>
+        </form>
+      </td>
+    </tr>
+    {% else %}<tr><td colspan="7" class="muted">No chores.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

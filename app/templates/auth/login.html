@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block content %}
+<article style="max-width:400px;margin:4rem auto;">
+  <h2>Login</h2>
+  <form method="post">
+    {{ form.hidden_tag() }}
+    <label>{{ form.username.label }}{{ form.username(autofocus=true) }}</label>
+    <label>{{ form.password.label }}{{ form.password() }}</label>
+    {{ form.submit() }}
+  </form>
+</article>
+{% endblock %}
