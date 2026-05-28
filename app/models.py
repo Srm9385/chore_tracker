@@ -44,17 +44,14 @@ class Room(db.Model):
 
 
 class ChoreType(db.Model):
-    """Two-level category: group → name (e.g. Yard → Mow)."""
+    """Single-level category (e.g. Yard, Kitchen)."""
     __tablename__ = "chore_types"
     id = db.Column(db.Integer, primary_key=True)
-    group = db.Column(db.Text, nullable=False)
-    name = db.Column(db.Text, nullable=False)
+    group = db.Column(db.Text, nullable=False, unique=True)
     chores = db.relationship("Chore", back_populates="chore_type", lazy="dynamic")
 
-    __table_args__ = (db.UniqueConstraint("group", "name", name="uq_choretype_group_name"),)
-
     def __repr__(self) -> str:
-        return f"<ChoreType {self.group}/{self.name}>"
+        return f"<ChoreType {self.group}>"
 
 
 class Chore(db.Model):

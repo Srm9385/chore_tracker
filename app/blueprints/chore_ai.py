@@ -56,7 +56,7 @@ def review():
         flash("No suggestions in session. Submit brain dump first.", "warning")
         return redirect(url_for(".brain_dump"))
 
-    chore_types = ChoreType.query.order_by(ChoreType.group, ChoreType.name).all()
+    chore_types = ChoreType.query.order_by(ChoreType.group).all()
     areas = Area.query.filter_by(is_active=True).order_by(Area.name).all()
     rooms = Room.query.filter_by(is_active=True).order_by(Room.name).all()
 
@@ -67,9 +67,9 @@ def review():
         room_id = _fuzzy_match_id([s.get("room_suggestion")], Room)
         # Match type by group+name
         type_id = None
+        suggested = (s.get("suggested_group") or s.get("suggested_type") or "").lower()
         for ct in chore_types:
-            if (s.get("suggested_group", "").lower() in ct.group.lower() and
-                    s.get("suggested_type", "").lower() in ct.name.lower()):
+            if suggested and suggested in ct.group.lower():
                 type_id = ct.id
                 break
         enriched.append({**s, "resolved_area_id": area_id, "resolved_room_id": room_id, "resolved_type_id": type_id})

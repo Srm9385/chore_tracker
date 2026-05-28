@@ -33,7 +33,7 @@
               <option value="">— None —</option>
               {% for ct in chore_types %}
               <option value="{{ ct.id }}" {{ 'selected' if ct.id == s.resolved_type_id else '' }}>
-                {{ ct.group }} / {{ ct.name }}
+                {{ ct.group }}
               </option>
               {% endfor %}
             </select>

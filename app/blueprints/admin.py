@@ -139,16 +139,16 @@ def chore_types():
     form = ChoreTypeForm()
     csrf_form = CSRFOnlyForm()
     if form.validate_on_submit():
-        ct = ChoreType(group=form.group.data, name=form.name.data)
+        ct = ChoreType(group=form.group.data)
         db.session.add(ct)
         try:
             db.session.commit()
-            flash(f"Chore type '{ct.group}/{ct.name}' created.", "success")
+            flash(f"Chore type '{ct.group}' created.", "success")
         except IntegrityError:
             db.session.rollback()
-            flash("That group/name combination already exists.", "error")
+            flash("That group already exists.", "error")
         return redirect(url_for(".chore_types"))
-    all_types = ChoreType.query.order_by(ChoreType.group, ChoreType.name).all()
+    all_types = ChoreType.query.order_by(ChoreType.group).all()
     return render_template("admin/chore_types.html", form=form, chore_types=all_types, csrf_form=csrf_form)
 
 
@@ -159,7 +159,6 @@ def chore_type_edit(type_id):
     form = ChoreTypeForm(obj=ct)
     if form.validate_on_submit():
         ct.group = form.group.data
-        ct.name = form.name.data
         db.session.commit()
         flash("Chore type updated.", "success")
         return redirect(url_for(".chore_types"))
@@ -173,11 +172,11 @@ def chore_type_delete(type_id):
     if form.validate_on_submit():
         ct = ChoreType.query.get_or_404(type_id)
         if ct.chores.count():
-            flash(f"Cannot delete '{ct.name}' — chores reference it.", "error")
+            flash(f"Cannot delete '{ct.group}' — chores reference it.", "error")
         else:
             db.session.delete(ct)
             db.session.commit()
-            flash(f"Chore type '{ct.name}' deleted.", "success")
+            flash(f"Chore type '{ct.group}' deleted.", "success")
     return redirect(url_for(".chore_types"))
 
 
@@ -185,8 +184,8 @@ def chore_type_delete(type_id):
 
 def _chore_form_choices(form):
     form.type_id.choices = [(0, "— None —")] + [
-        (ct.id, f"{ct.group} / {ct.name}")
-        for ct in ChoreType.query.order_by(ChoreType.group, ChoreType.name).all()
+        (ct.id, ct.group)
+        for ct in ChoreType.query.order_by(ChoreType.group).all()
     ]
     form.area_id.choices = [(0, "— None —")] + [
         (a.id, a.name) for a in Area.query.filter_by(is_active=True).order_by(Area.name).all()

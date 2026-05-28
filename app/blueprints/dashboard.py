@@ -58,7 +58,7 @@ def index():
         .all()
     )
     filter_options = {
-        "types": [f"{ct.group} / {ct.name}" for ct in ChoreType.query.order_by(ChoreType.group, ChoreType.name).all()],
+        "types": [ct.group for ct in ChoreType.query.order_by(ChoreType.group).all()],
         "areas": [a.name for a in Area.query.filter_by(is_active=True).order_by(Area.name).all()],
         "rooms": [r.name for r in Room.query.filter_by(is_active=True).order_by(Room.name).all()],
     }
@@ -99,9 +99,7 @@ def completions_over_time():
     elif filter_type == "room" and filter_value:
         query = query.join(Chore).join(Room).filter(Room.name == filter_value)
     elif filter_type == "type" and filter_value:
-        query = query.join(Chore).join(ChoreType).filter(
-            func.concat(ChoreType.group, " / ", ChoreType.name) == filter_value
-        )
+        query = query.join(Chore).join(ChoreType).filter(ChoreType.group == filter_value)
 
     rows = query.group_by("period").order_by("period").all()
     count_map = {row.period.date(): row.cnt for row in rows}
@@ -198,13 +196,13 @@ def completions_by_type():
     else:
         rows = (
             db.session.query(
-                (ChoreType.group + " / " + ChoreType.name).label("label"),
+                ChoreType.group.label("label"),
                 func.count(Completion.id).label("cnt"),
             )
             .join(Chore, Completion.chore_id == Chore.id)
             .join(ChoreType, Chore.type_id == ChoreType.id)
             .filter(*date_filter)
-            .group_by(ChoreType.group, ChoreType.name)
+            .group_by(ChoreType.group)
             .order_by(func.count(Completion.id).desc())
             .all()
         )

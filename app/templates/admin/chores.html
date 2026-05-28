@@ -25,7 +25,7 @@
     {% for c in chores %}
     <tr>
       <td>{{ c.name }}</td>
-      <td class="muted">{{ (c.chore_type.group + ' / ' + c.chore_type.name) if c.chore_type else '—' }}</td>
+      <td class="muted">{{ c.chore_type.group if c.chore_type else '—' }}</td>
       <td class="muted">{{ c.area.name if c.area else '—' }}</td>
       <td class="muted">{{ c.room.name if c.room else '—' }}</td>
       <td class="muted">{{ ('Every ' + c.recurrence_days|string + 'd') if c.recurrence_days else 'One-time' }}</td>

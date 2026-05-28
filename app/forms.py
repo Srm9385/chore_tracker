@@ -34,7 +34,6 @@ class RoomForm(FlaskForm):
 
 class ChoreTypeForm(FlaskForm):
     group = StringField("Group (e.g. Yard, Kitchen)", validators=[DataRequired()])
-    name = StringField("Type Name (e.g. Mow, Deep Clean)", validators=[DataRequired()])
     submit = SubmitField("Save")
 
 

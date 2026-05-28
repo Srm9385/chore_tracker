@@ -6,26 +6,24 @@
     {{ form.hidden_tag() }}
     <div class="grid">
       <div>{{ form.group.label }}{{ form.group() }}</div>
-      <div>{{ form.name.label }}{{ form.name() }}</div>
       <div style="align-self:flex-end;">{{ form.submit(class="contrast") }}</div>
     </div>
   </form>
 </article>
 <table>
-  <thead><tr><th>Group</th><th>Name</th><th>Actions</th></tr></thead>
+  <thead><tr><th>Group</th><th>Actions</th></tr></thead>
   <tbody>
     {% for ct in chore_types %}
     <tr>
       <td>{{ ct.group }}</td>
-      <td>{{ ct.name }}</td>
       <td>
         <a href="{{ url_for('admin.chore_type_edit', type_id=ct.id) }}" role="button" class="secondary outline">Edit</a>
         <form method="post" action="{{ url_for('admin.chore_type_delete', type_id=ct.id) }}" style="display:inline-block;margin-left:0.5rem;">
-          {{ csrf_form.hidden_tag() }}<button class="secondary outline" onclick="return confirm('Delete chore type {{ ct.name }}?')">Delete</button>
+          {{ csrf_form.hidden_tag() }}<button class="secondary outline" onclick="return confirm('Delete chore type {{ ct.group }}?')">Delete</button>
         </form>
       </td>
     </tr>
-    {% else %}<tr><td colspan="3" class="muted">No chore types.</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="2" class="muted">No chore types.</td></tr>{% endfor %}
   </tbody>
 </table>
 {% endblock %}
